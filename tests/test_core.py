@@ -2,6 +2,7 @@ import csv
 import tempfile
 from pathlib import Path
 
+import qr_maker.core as core
 from qr_maker.core import (
     combine_row,
     deduplicate_rows,
@@ -41,6 +42,29 @@ def test_generate_batch_verifies_qr_and_exports_outputs():
         assert (root / "output" / "qr_00001.png").exists()
         assert (root / "output" / "qr_batch_sheet.png").exists()
         assert (root / "output" / "qr_payloads.csv").exists()
+
+
+def test_generate_batch_retries_another_mask_after_verification_failure(monkeypatch):
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        csv_path = root / "data.csv"
+        csv_path.write_text("nama\nLukman\n", encoding="utf-8")
+        verify = core.verify_qr
+        attempts = 0
+
+        def fail_first_verification(image, payload):
+            nonlocal attempts
+            attempts += 1
+            if attempts == 1:
+                return False
+            return verify(image, payload)
+
+        monkeypatch.setattr(core, "verify_qr", fail_first_verification)
+        result = generate_qr_batch(csv_path, root / "output", ["nama"], deduplicate=False)
+
+        assert result["total"] == 1
+        assert attempts >= 2
+        assert (root / "output" / "qr_00001.png").exists()
 
 
 def test_read_qr_csv_accepts_payload_rows():

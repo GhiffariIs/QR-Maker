@@ -41,7 +41,12 @@ def deduplicate_rows(rows: Iterable[dict[str, str]], columns: Sequence[str]) -> 
     return unique, removed
 
 
-def make_qr_image(payload: str, box_size: int = 10, border: int = 4) -> Image.Image:
+def make_qr_image(
+    payload: str,
+    box_size: int = 10,
+    border: int = 4,
+    mask_pattern: int | None = None,
+) -> Image.Image:
     if not payload:
         raise ValueError("Data QR tidak boleh kosong.")
     qr = qrcode.QRCode(
@@ -49,6 +54,7 @@ def make_qr_image(payload: str, box_size: int = 10, border: int = 4) -> Image.Im
         error_correction=qrcode.constants.ERROR_CORRECT_M,
         box_size=box_size,
         border=border,
+        mask_pattern=mask_pattern,
     )
     qr.add_data(payload)
     qr.make(fit=True)
@@ -62,7 +68,10 @@ def verify_qr(image: Image.Image, expected_payload: str) -> bool:
         temp_path = handle.name
     try:
         image.save(temp_path)
-        return decode_qr_image(temp_path) == expected_payload
+        try:
+            return decode_qr_image(temp_path) == expected_payload
+        except ValueError:
+            return False
     finally:
         Path(temp_path).unlink(missing_ok=True)
 
@@ -92,7 +101,13 @@ def generate_qr_batch(
     for index, payload in payload_rows:
         qr_image = make_qr_image(payload)
         if not verify_qr(qr_image, payload):
-            raise RuntimeError(f"QR untuk baris {index} gagal verifikasi scan.")
+            for mask_pattern in range(8):
+                candidate = make_qr_image(payload, mask_pattern=mask_pattern)
+                if verify_qr(candidate, payload):
+                    qr_image = candidate
+                    break
+            else:
+                raise RuntimeError(f"QR untuk baris {index} gagal verifikasi scan.")
 
         individual = destination / f"qr_{index:05d}.png"
         qr_image.save(individual)
