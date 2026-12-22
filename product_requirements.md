@@ -1,0 +1,5 @@
+QR Maker ini merupakan sebuah program yang menggenerate QR berurutan dan banyak tergantung dengan banyaknya data yang diinputkan dari daftar data. Pengguna menginput file csv yang berisi data dengan banyak kolom, lalu program memberikan opsi generate QR berdasarkan kolom yang diminta, bisa satu atau lebih kolom.
+
+sistem ini menggunakan bahasa pemrograman python. Memiliki 3 fitur utama, yaitu membaca daftar terlebih dahulu dan mengatasi data yang redundan, kemudian menggenerate QR secara berurutan sesuai data mentah dari csv yang diinputkan, lalu memastikan tiap QR yang telah dibuat dapat discan dan ditulis per baris (data digabung dalam satu kolom dan dipisahkan per koma)
+
+Sistem ini disusun dengan tampilan GUI sederhana untuk memudahkan pengguna, GUI menampilkan field input file csv untuk dijadikan QR dan memberikan output QR sesuai row dari file csv yang digabung dalam satu file. Lalu terdapat juga fitur input file csv berisi banyak QR yang dapat dibaca per row.
